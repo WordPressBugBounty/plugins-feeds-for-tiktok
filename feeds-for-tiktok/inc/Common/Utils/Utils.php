@@ -250,11 +250,18 @@ class Utils
 			$feeds[ $key ]['instance_count']   = 0;
 			$feeds[ $key ]['location_summary'] = array();
 			$feeds[ $key ]['settings']         = $settings;
-			$feeds[ $key ]['sourcesList']      = self::get_sources_list(
+			$sources_list                      = self::get_sources_list(
 				array(
 					'open_id' => isset($settings['sources']) && ! empty($settings['sources']) ? $settings['sources'] : array(),
 				)
 			);
+			// The rows feed the settings export download and the builder payload: never carry source tokens.
+			if (is_array($sources_list)) {
+				foreach ($sources_list as $i => $source) {
+					unset($sources_list[ $i ]['access_token'], $sources_list[ $i ]['refresh_token']);
+				}
+			}
+			$feeds[ $key ]['sourcesList']      = $sources_list;
 		}
 
 		return $feeds;
@@ -931,7 +938,6 @@ class Utils
 		return [
 			'<a href="' . esc_url(admin_url('admin.php?page=sbtt')) . '">' . __('All Feeds', 'feeds-for-tiktok') . '</a>',
 			'<a href="' . esc_url(admin_url('admin.php?page=sbtt-settings')) . '">' . __('Settings', 'feeds-for-tiktok') . '</a>',
-			'<a href="' . esc_url(admin_url('admin.php?page=sbtt-about')) . '">' . __('About Us', 'feeds-for-tiktok') . '</a>',
 			'<a href="' . esc_url(admin_url('admin.php?page=sbtt-support')) . '">' . __('Support', 'feeds-for-tiktok') . '</a>',
 		];
 	}

@@ -94,13 +94,3 @@ if (! defined('SBTT_CUSTOMIZER_TABS_PATH')) {
 if (! defined('SBTT_CUSTOMIZER_TABS_NAMESPACE')) {
 	define('SBTT_CUSTOMIZER_TABS_NAMESPACE', 'SmashBalloon\TikTokFeeds\Common\Customizer\Tabs\\');
 }
-
-// Settings Page Tabs Path.
-if (! defined('SBTT_SETTINGSPAGE_TABS_PATH')) {
-	define('SBTT_SETTINGSPAGE_TABS_PATH', __DIR__ . '/inc/Common/Settings/Tabs/');
-}
-
-// Settings Page Tabs Name Space.
-if (! defined('SBTT_SETTINGSPAGE_TABS_NAMESPACE')) {
-	define('SBTT_SETTINGSPAGE_TABS_NAMESPACE', 'SmashBalloon\TikTokFeeds\Common\Settings\Tabs\\');
-}

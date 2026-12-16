@@ -161,13 +161,14 @@ class PluginInstallerService extends ServiceProvider
 			$plugin   = sanitize_text_field(wp_unslash($_POST['plugin']));
 			$activate = activate_plugins($plugin);
 
-			// TODO:: fill in plugins and recommendedPlugins.
-			wp_send_json_success(
-				[
-					'plugins'            => [],
-					'recommendedPlugins' => [],
-				]
-			);
+			if (! is_wp_error($activate)) {
+				wp_send_json_success(
+					[
+						'plugins'            => [],
+						'recommendedPlugins' => [],
+					]
+				);
+			}
 		}
 
 		wp_send_json_error(

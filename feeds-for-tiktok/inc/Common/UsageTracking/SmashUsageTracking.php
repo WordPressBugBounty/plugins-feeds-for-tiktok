@@ -66,7 +66,6 @@ class SmashUsageTracking
 		'sbtt_duplicate_feed'         => 'feed_duplicated',
 		'sbtt_process_oauth_tokens'   => 'source_connected',
 		'sbtt_delete_source'          => 'source_deleted',
-		'sbtt_update_global_settings' => 'settings_saved',
 		'sbtt_clear_all_caches'       => 'caches_cleared',
 		'sbtt_activate_license'       => 'license_activated',
 		'sbtt_deactivate_license'     => 'license_deactivated',
@@ -349,6 +348,11 @@ class SmashUsageTracking
 	 */
 	public function enqueue_session_script()
 	{
+		// A temporary support login can change nothing: sb-common TempLogin answers its writes with a 403.
+		$login = \TikTokFeeds\Vendor\Smashballoon\Framework\Packages\Navigation\TempLogin::class;
+		if (class_exists($login) && $login::is_temp(wp_get_current_user())) {
+			return;
+		}
 		if (! function_exists('get_current_screen')) {
 			return;
 		}

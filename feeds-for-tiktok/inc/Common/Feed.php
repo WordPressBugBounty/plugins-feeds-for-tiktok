@@ -238,7 +238,7 @@ class Feed
 	public function add_error($message, $instructions)
 	{
 		// check if error already exists.
-		foreach ($this->statuses['errors'] as $error) {
+		foreach ((array) ($this->statuses['errors'] ?? array()) as $error) { // unset before the first error (wall customizer)
 			if ($error['message'] === $message) {
 				return;
 			}

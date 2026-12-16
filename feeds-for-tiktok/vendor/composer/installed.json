@@ -225,12 +225,12 @@
             "source": {
                 "type": "git",
                 "url": "git@github.com:awesomemotive\/sb-customizer.git",
-                "reference": "f436d92296811d422980732ce13664003032aeab"
+                "reference": "c648df4c362b22a6508cf2748f30922b4cf54c29"
             },
             "require": {
                 "smashballoon\/stubs": "dev-master"
             },
-            "time": "2026-11-06T14:21:07+00:00",
+            "time": "2026-12-13T18:02:22+00:00",
             "type": "library",
             "installation-source": "source",
             "autoload": {
@@ -253,12 +253,12 @@
             "source": {
                 "type": "git",
                 "url": "git@github.com:awesomemotive\/sb-common.git",
-                "reference": "e295f26a9a18f268b5842093e4d2dd5814db4430"
+                "reference": "b9952c6db7d4c95cbe87af88af798924a4ccd602"
             },
             "dist": {
                 "type": "zip",
-                "url": "https:\/\/api.github.com\/repos\/awesomemotive\/sb-common\/zipball\/e295f26a9a18f268b5842093e4d2dd5814db4430",
-                "reference": "e295f26a9a18f268b5842093e4d2dd5814db4430",
+                "url": "https:\/\/api.github.com\/repos\/awesomemotive\/sb-common\/zipball\/b9952c6db7d4c95cbe87af88af798924a4ccd602",
+                "reference": "b9952c6db7d4c95cbe87af88af798924a4ccd602",
                 "shasum": ""
             },
             "require": {
@@ -275,7 +275,7 @@
                 "phpcompatibility\/php-compatibility": "^9.3",
                 "squizlabs\/php_codesniffer": "^3.7"
             },
-            "time": "2026-11-10T13:19:17+00:00",
+            "time": "2026-12-15T05:00:45+00:00",
             "default-branch": true,
             "type": "library",
             "installation-source": "dist",

@@ -170,8 +170,8 @@ class SBTT_Ability_Response
 			sprintf(
 				/* translators: %d: number of accounts the free edition allows */
 				_n(
-					'This edition of TikTok Feeds allows %d connected account, and it is already connected. To use a different account, remove the existing one in TikTok Feeds → Settings → Manage Sources first.', // phpcs:ignore Generic.Files.LineLength.TooLong -- single literal for make-pot
-					'This edition of TikTok Feeds allows %d connected accounts, and the limit is already reached. Remove one in TikTok Feeds → Settings → Manage Sources first.', // phpcs:ignore Generic.Files.LineLength.TooLong -- single literal for make-pot
+					'This edition of TikTok Feeds allows %d connected account, and it is already connected. To use a different account, remove the existing one in TikTok Feeds > Settings > General & Account > Sources first.', // phpcs:ignore Generic.Files.LineLength.TooLong -- single literal for make-pot
+					'This edition of TikTok Feeds allows %d connected accounts, and the limit is already reached. Remove one in TikTok Feeds > Settings > General & Account > Sources first.', // phpcs:ignore Generic.Files.LineLength.TooLong -- single literal for make-pot
 					(int) $limit,
 					'feeds-for-tiktok'
 				),

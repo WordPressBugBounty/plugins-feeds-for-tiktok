@@ -28,7 +28,7 @@ if (!defined('ABSPATH')) {
  * single-use state token; landing here (capability-checked, token consumed)
  * builds the SAME connect params the Settings page's own "Connect" button
  * would send, with `stateURL` pointed at the Settings page so the admin
- * returns where the new account is visible under Manage Sources.
+ * returns where the new account is visible under Sources.
  *
  * @since SBR-501
  */
@@ -104,7 +104,7 @@ class SBTT_Connect_Bootstrap
 
 		// Same helper the Settings page itself uses to build its "Connect" link —
 		// minted HERE, in the browser session, with a fresh sbtt_con nonce. Passing
-		// true routes stateURL at the Settings page (its own Manage Sources
+		// true routes stateURL at the Settings page (its own Sources
 		// section), so the admin watches the account get added where accounts are
 		// managed, matching the Settings page's own Connect button.
 		//

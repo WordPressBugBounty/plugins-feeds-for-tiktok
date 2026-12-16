@@ -344,9 +344,10 @@ function sbtt_get_whitespace($times)
  * Make a value safe for the Support-page system info.
  *
  * SMASH-2498: the system info reaches the page through wp_localize_script(),
- * which html_entity_decode()s every top-level scalar, and the shared customizer
- * renders it with dangerouslySetInnerHTML. esc_html() is therefore undone in
- * transit. Decode and strip run together until the value stops changing, so no
+ * which html_entity_decode()s every top-level scalar, so esc_html() is undone in
+ * transit. The shared customizer now renders it as text (SMASH-2035); this helper
+ * stays as a second layer, because users paste the copied text into support tools
+ * that may render HTML. Decode and strip run together until the value stops changing, so no
  * tag and no entity is left for that single decode to turn into markup. Looping
  * the strip as well as the decode matters: stripping a filler tag can join two
  * halves into a new entity. The pass count is capped; a value that is still
@@ -397,7 +398,7 @@ function sbtt_get_site_n_server_info()
 	$php_ssl = in_array('https', stream_get_wrappers()) ? "Yes" : "No";
 
 	$output = '## SITE/SERVER INFO: ##' . "</br>";
-	$output .= 'Plugin Version:' . sbtt_get_whitespace(11) . sbtt_support_info_text(SBTT_PLUGIN_NAME) . "</br>";
+	$output .= 'Plugin Version:' . sbtt_get_whitespace(11) . sbtt_support_info_text(SBTT_PLUGIN_NAME . ' ' . SBTTVER) . "</br>";
 	$output .= 'Site URL:' . sbtt_get_whitespace(17) . sbtt_support_info_text(site_url()) . "</br>";
 	$output .= 'Home URL:' . sbtt_get_whitespace(17) . sbtt_support_info_text(home_url()) . "</br>";
 	$output .= 'WordPress Version:' . sbtt_get_whitespace(8) . sbtt_support_info_text(get_bloginfo('version')) . "</br>";
@@ -468,15 +469,16 @@ function sbtt_get_global_settings_info()
 		if (isset($global_settings['license_status'])) {
 			// sanitize_key() on READ, not just on write. This blob is shipped through
 			// wp_localize_script(), which html_entity_decode()s every top-level scalar,
-			// and rendered with dangerouslySetInnerHTML -- so esc_html() alone is inert
-			// (an entity-encoded payload is reassembled in transit). Hardening only at
+			// so esc_html() alone is inert (an entity-encoded payload is reassembled in
+			// transit). The page renders it as text, but the copied text can land in a
+			// support tool that renders HTML. Hardening only at
 			// the write boundary would leave two holes: a value poisoned before that
 			// hardening shipped, and the five callers that write sbtt_global_settings
 			// with a direct update_option(). sanitize_key() removes '&', '<' and '>'
 			// outright, which is the invariant this sink needs, and it is lossless for
 			// the real EDD status tokens (valid, expired, site_inactive, ...).
 			// esc_html() is kept so the escaping is still correct if this page ever
-			// stops going through the localize/innerHTML transport.
+			// stops going through the localize transport.
 			$output .= esc_html(sanitize_key($global_settings['license_status']));
 		} else {
 			$output .= ' Inactive';

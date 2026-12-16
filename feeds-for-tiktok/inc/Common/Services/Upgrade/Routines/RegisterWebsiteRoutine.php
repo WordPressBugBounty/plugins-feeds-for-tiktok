@@ -39,10 +39,14 @@ class RegisterWebsiteRoutine extends ServiceProvider
 		}
 
 		$global_settings = get_option('sbtt_global_settings', []);
+		$url_hash        = md5(self::site_url());
 
 		// A token or error stored for another URL (cloned, migrated or staged site)
-		// is not valid for this one, so register again for this URL.
+		// is not valid for this one, so register again for this URL. A migration
+		// search-replace rewrites api_site_url to the new URL but not its hash.
 		if (! isset($global_settings['api_site_url']) || $global_settings['api_site_url'] !== self::site_url()) {
+			$needs_register = true;
+		} elseif (isset($global_settings['api_site_url_hash']) && $global_settings['api_site_url_hash'] !== $url_hash) {
 			$needs_register = true;
 		} elseif (isset($global_settings['api_site_error']) && $global_settings['api_site_error'] !== '') {
 			// Retry a failed registration once a day instead of never again.
@@ -52,6 +56,12 @@ class RegisterWebsiteRoutine extends ServiceProvider
 			$needs_register = time() - $registered_at >= DAY_IN_SECONDS;
 		} else {
 			$needs_register = empty($global_settings['api_site_access_token']);
+		}
+
+		// Registered before the hash existed: record it once, so a later move is detected.
+		if (! $needs_register && ! isset($global_settings['api_site_url_hash'])) {
+			$global_settings['api_site_url_hash'] = $url_hash;
+			update_option('sbtt_global_settings', $global_settings);
 		}
 
 		// Read the throttle last: a transient with an expiry is not autoloaded, so reading it
@@ -127,6 +137,7 @@ class RegisterWebsiteRoutine extends ServiceProvider
 		}
 
 		$global_settings['api_site_url']           = self::site_url();
+		$global_settings['api_site_url_hash']      = md5($global_settings['api_site_url']);
 		$global_settings['api_site_registered_at'] = time();
 		update_option('sbtt_global_settings', $global_settings);
 

@@ -59,6 +59,9 @@ class UninstallService
 		if (isset($global_settings['preserve_settings']) && $global_settings['preserve_settings']) {
 			return;
 		}
+		// Last Smash Balloon plugin: remove the family's shared nav state and support users (sb-common).
+		$sb_nav = dirname( __DIR__, 3 ) . '/vendor/smashballoon/framework/Packages/Navigation/uninstall.php';
+		file_exists( $sb_nav ) && include $sb_nav;
 
 		self::remove_capabilities();
 
@@ -129,12 +132,30 @@ class UninstallService
 			'sbtt_source_errors',
 			'sbtt_newuser_notifications',
 			'sbtt_notifications',
-			'sbtt_resize_images_data'
+			'sbtt_resize_images_data',
+			'sbtt_rating_notice',
+			'sbtt_review_consent',
+			'sbtt_islicence_upgraded',
+			'sbtt_upgraded_info',
+			'sbtt_one_click_upgrade',
+			'sbtt_pro_consent_initialized',
 		];
 
 		foreach ($options_to_delete as $option) {
 			delete_option($option);
 		}
+
+		delete_transient('tiktok_feed_rating_notice_waiting');
+		delete_transient('sbtt_heic_capability');
+		delete_transient('sbtt_register_website_retry');
+
+		// Remaining sbtt_ transients (new source data per user, usage send lock), same patterns as Clear cache.
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query("DELETE FROM $wpdb->options WHERE option_name LIKE '\_transient\_sbtt\_%' OR option_name LIKE '\_transient\_timeout\_sbtt\_%'");
+
+		delete_metadata('user', 0, 'sbtt_ignore_new_user_sale_notice', '', true);
+		delete_metadata('user', 0, 'sbtt_ignore_bfcm_sale_notice', '', true);
 
 		// Gate epoch (SBTT_Write_Gate::EPOCH_OPTION). Must come AFTER the settings
 		// option above: the plugin's hooks are live in the uninstall request (the
@@ -181,7 +202,12 @@ class UninstallService
 			}
 
 			global $wp_filesystem;
-			$wp_filesystem->delete($upload_dir, true);
+			// Not set up outside the admin UI (wp-cli `plugin uninstall`, some delete flows).
+			if ( ! $wp_filesystem ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+				WP_Filesystem();
+			}
+			$wp_filesystem && $wp_filesystem->delete($upload_dir, true);
 		}
 	}
 }

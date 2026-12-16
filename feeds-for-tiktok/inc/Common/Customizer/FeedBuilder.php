@@ -96,6 +96,13 @@ class FeedBuilder extends Feed_Builder
 	public function builder_enqueue_admin_scripts()
 	{
 		parent::builder_enqueue_admin_scripts();
+		// The sb-customizer v3 bundle always says "Items" after the count ("1 Items"). Say "Item" for one,
+		// as the other plugins do. ponytail: DOM patch of the bundle's label; drop it once sb-customizer v3 has the singular.
+		wp_add_inline_script(
+			'sb-customizer-app',
+			'(function(o,m){new MutationObserver(function(){document.querySelectorAll(".sb-feedslist-pagination .sb-text-tiny").forEach(function(s){var n=s.firstChild,l=s.lastChild,w;if(n&&n!==l&&3===l.nodeType){w="1"===n.nodeValue.trim()?o:m;if(l.nodeValue!==w){l.nodeValue=w;}}});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});})('
+			. wp_json_encode(__('Item', 'feeds-for-tiktok')) . ',' . wp_json_encode(__('Items', 'feeds-for-tiktok')) . ');'
+		);
 
 		$dir = SBTT_COMMON_ASSETS_DIR . 'sb-customizer/build/static/';
 		foreach ([[wp_scripts(), 'sb-customizer-app', 'js/main.js'], [wp_styles(), 'sb-customizer-style', 'css/main.css']] as [$deps, $handle, $file]) {
@@ -134,7 +141,7 @@ class FeedBuilder extends Feed_Builder
 				'feedWizardArg' => 'sbtt_wizard',
 				'blockTitle'    => __('TikTok Feed', 'feeds-for-tiktok'),
 			],
-			'aboutPageUrl' => admin_url('admin.php?page=sbtt-about'),
+			'aboutPageUrl' => admin_url('admin.php?page=sb-support'), // About Us is retired, Support holds the plugin list
 			'tieredFeatures' => Utils::get_tiered_features_list(),
 			'upsellContent' => Utils::get_upsell_modal_content(),
 			'upsellSidebarCards' => Utils::get_sidebar_upsell_cards(),
@@ -144,6 +151,53 @@ class FeedBuilder extends Feed_Builder
 		$newly_retrieved_source_connection_data = Utils::maybe_source_connection_data();
 		if ($newly_retrieved_source_connection_data) {
 			$builder_data['newSourceData'] = $newly_retrieved_source_connection_data;
+		}
+
+		// Settings "Add source" / "Reconnect" (sb-common) land here with connect_source=1: start the
+		// connect flow like the old Settings page's Add Source did (same POST as the customizer's AddSourceModal).
+		// At the Free account limit no OAuth starts: the feed list shows the limit-reached notice with its upgrade link
+		// and a link back to Settings.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$limit_notice = isset($_GET['connect_source']) && $_GET['connect_source'] === '1' ? \SmashBalloon\TikTokFeeds\Common\Abilities\Services\SBTT_Source_Service::connect_limit_notice() : null;
+		if ($limit_notice) {
+			$builder_data['adminNoticeContent'] = $limit_notice . (string) $builder_data['adminNoticeContent'];
+		} elseif ($limit_notice === '') {
+			// Params are built server-side with the Settings variant (stateURL returns to Settings, like the
+			// old Add Source) and the native form's raw keys, so no dependency on the customizer global.
+			$connect_urls = sbtt_get_tiktok_connection_urls(true);
+			$texts = [
+				'title'  => __('Connect a TikTok account', 'feeds-for-tiktok'),
+				'text'   => __('You will be taken to TikTok to approve the connection.', 'feeds-for-tiktok'),
+				'go'     => __('Continue to TikTok', 'feeds-for-tiktok'),
+				'cancel' => __('Cancel', 'feeds-for-tiktok'),
+				'back'   => admin_url('admin.php?page=sbtt-settings'),
+			];
+			add_action('admin_print_footer_scripts', function () use ($connect_urls, $texts) {
+				$script = "(function(){var c=" . wp_json_encode($connect_urls, JSON_HEX_TAG | JSON_HEX_AMP) . ";"
+					. "var p={sbtt_con:c.sbtt_con,stateURL:c.stateURL,sbtt_connect_ver:c.sbtt_connect_ver||1};"
+					. "if(c.sw_feed){p.sw_feed='true';}if(c.wordpress_user){p.wordpress_user=c.wordpress_user;}if(c.v){p.v=c.v;}"
+					. "var f=document.createElement('form');f.method='POST';f.action=c.page;"
+					. "Object.keys(p).forEach(function(k){var i=document.createElement('input');i.type='hidden';i.name=k;i.value=p[k];f.appendChild(i);});"
+					. "document.body.appendChild(f);"
+					. "if(window.history&&history.replaceState){var u=new URL(window.location.href);u.searchParams.delete('connect_source');history.replaceState(null,'',u.toString());}"
+					// A link alone must not start OAuth: the admin confirms first, in a styled in-page dialog (not the
+					// browser confirm box). Cancel and Escape go back to Settings, where Add source was pressed.
+					. 'var t=' . wp_json_encode($texts, JSON_HEX_TAG | JSON_HEX_AMP) . ';'
+					. "var d=document.createElement('dialog');d.className='sbtt-connect-dialog';d.setAttribute('aria-labelledby','sbtt-connect-title');d.setAttribute('aria-describedby','sbtt-connect-text');"
+					. "d.style.cssText='box-sizing:border-box;max-width:440px;width:calc(100% - 32px);padding:24px;border:0;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:14px;color:#141B38;';"
+					. "var h=document.createElement('h2');h.id='sbtt-connect-title';h.textContent=t.title;h.style.cssText='margin:0 0 8px;font-size:18px;';"
+					. "var m=document.createElement('p');m.id='sbtt-connect-text';m.textContent=t.text;m.style.cssText='margin:0 0 20px;color:#434960;';"
+					. "var r=document.createElement('div');r.style.cssText='display:flex;justify-content:flex-end;gap:8px;';"
+					. "function btn(l,primary){var b=document.createElement('button');b.type='button';b.textContent=l;b.className='button'+(primary?' button-primary':'');return b;}"
+					. "var no=btn(t.cancel,false),go=btn(t.go,true);r.appendChild(no);r.appendChild(go);"
+					. "d.appendChild(h);d.appendChild(m);d.appendChild(r);document.body.appendChild(d);"
+					. "function back(){window.location.href=t.back;}"
+					. "no.addEventListener('click',back);d.addEventListener('cancel',function(e){e.preventDefault();back();});"
+					. "go.addEventListener('click',function(){go.disabled=true;no.disabled=true;f.submit();});"
+					. "d.showModal();go.focus();})();";
+				// wp_print_inline_script_tag() needs WP 5.7, plugin supports 5.2.
+				echo '<script>' . $script . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}, 20);
 		}
 
 		return $builder_data;

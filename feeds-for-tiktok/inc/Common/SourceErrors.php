@@ -9,7 +9,7 @@ if (! defined('ABSPATH')) {
 /**
  * Single place for source reconnect-error state: which errors require a
  * reconnect, the notice shown for them, and the per-source flags surfaced on
- * the Manage Sources screen. Add or change error codes in one spot here.
+ * the Settings Sources card. Add or change error codes in one spot here.
  */
 class SourceErrors
 {

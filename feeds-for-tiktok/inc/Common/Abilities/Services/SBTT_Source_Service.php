@@ -7,6 +7,7 @@ use SmashBalloon\TikTokFeeds\Common\Database\FeedsTable;
 use SmashBalloon\TikTokFeeds\Common\Abilities\SBTT_State_Token;
 use SmashBalloon\TikTokFeeds\Common\Abilities\SBTT_Ability_Response;
 use SmashBalloon\TikTokFeeds\Common\Abilities\SBTT_Edition;
+use SmashBalloon\TikTokFeeds\Common\Abilities\SBTT_Pro_Upsell;
 
 if (!defined('ABSPATH')) {
 	exit;
@@ -124,7 +125,7 @@ class SBTT_Source_Service
 			),
 			'expires_in'   => SBTT_State_Token::TTL,
 			'instructions' => __(
-				'Open this link in the browser where you are logged into wp-admin. It forwards you to TikTok to authorize the app; afterwards you return to TikTok Feeds → Settings, where the newly connected account appears under Manage Sources. The link is single-use and expires in 15 minutes. The AI assistant never sees your TikTok credentials.', // phpcs:ignore Generic.Files.LineLength.TooLong -- single literal for make-pot
+				'Open this link in the browser where you are logged into wp-admin. It forwards you to TikTok to authorize the app; afterwards you return to TikTok Feeds > Settings, where the newly connected account appears under General & Account > Sources. The link is single-use and expires in 15 minutes. The AI assistant never sees your TikTok credentials.', // phpcs:ignore Generic.Files.LineLength.TooLong -- single literal for make-pot
 				'feeds-for-tiktok'
 			),
 		);
@@ -158,6 +159,33 @@ class SBTT_Source_Service
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * The limit-reached notice (source_limit_reached(), with an Upgrade to Pro link) when
+	 * connect_blocked_by_limit(), for the Settings "Add source" landing; '' when connecting is allowed.
+	 *
+	 * @return string Notice HTML, or ''.
+	 */
+	public static function connect_limit_notice()
+	{
+		if (!self::connect_blocked_by_limit()) {
+			return '';
+		}
+		$error = SBTT_Ability_Response::source_limit_reached((int) SBTT_Edition::sources_limit());
+		// The message ends in the agents' "Pro feature: ... Upgrade: <url>" hint: on screen, a link instead.
+		$hint = SBTT_Pro_Upsell::hint_for_feature('sourcesLimitModal');
+		$text = $hint === '' ? $error->get_error_message() : rtrim(str_replace($hint, '', $error->get_error_message()));
+		$url  = SBTT_Pro_Upsell::upgrade_url(SBTT_Pro_Upsell::feature_medium('sourcesLimitModal'));
+		$link = $hint === '' ? '' : ' <a href="' . esc_url($url) . '" target="_blank" rel="noopener">'
+			. esc_html(__('Upgrade to Pro', 'feeds-for-tiktok')) . '</a>';
+
+		// Settings > Add source lands on the feed list: link back to the Sources card the copy names.
+		$back = ' <a href="' . esc_url(admin_url('admin.php?page=sbtt-settings')) . '">'
+			. esc_html(__('Back to Settings', 'feeds-for-tiktok')) . '</a>';
+
+		return '<div class="notice notice-warning inline sbtt-source-limit-notice" role="alert"><p>'
+			. esc_html($text) . $link . $back . '</p></div>';
 	}
 
 	/**

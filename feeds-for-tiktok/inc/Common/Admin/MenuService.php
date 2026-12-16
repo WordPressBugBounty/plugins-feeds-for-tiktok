@@ -174,8 +174,7 @@ class MenuService extends ServiceProvider
 	 */
 	public function add_plugin_action_links($links)
 	{
-		$show_settings = !Utils::sbtt_is_pro() ? true : Utils::is_license_valid();
-		$settings_page = $show_settings ? admin_url('admin.php?page=sbtt-settings') : admin_url('admin.php?page=sbtt');
+		$settings_page = admin_url('admin.php?page=sbtt-settings');
 
 		$settings_link = '<a href="' . $settings_page . '">' . __('Settings', 'feeds-for-tiktok') . '</a>';
 		array_unshift($links, $settings_link);

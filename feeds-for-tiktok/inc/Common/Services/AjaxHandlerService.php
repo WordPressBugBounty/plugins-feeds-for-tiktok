@@ -301,15 +301,33 @@ class AjaxHandlerService extends ServiceProvider
 
 		$tmp_name = isset($_FILES['feedFile']['tmp_name']) ? sanitize_text_field($_FILES['feedFile']['tmp_name']) : '';
 		if (! is_uploaded_file($tmp_name)) {
-			wp_send_json_error([ "message" => __("Don't have file, Please try again", "feeds-for-tiktok") ]);
+			wp_send_json_error([ 'message' => __('No file was uploaded. Please choose a TikTok feed export file.', 'feeds-for-tiktok') ]);
 		}
 
 		$imported_settings = file_exists($tmp_name) ? file_get_contents($tmp_name) : '';
-		if (empty($imported_settings)) {
-			wp_send_json_error([ "message" => __("Don't have file, Please try again", "feeds-for-tiktok") ]);
+		if ('' === trim((string) $imported_settings)) {
+			wp_send_json_error([ 'message' => __('This file is empty.', 'feeds-for-tiktok') ]);
 		}
 
 		$imported_settings = json_decode($imported_settings, true);
+		if (! is_array($imported_settings)) {
+			wp_send_json_error([ 'message' => __('This file is not valid JSON.', 'feeds-for-tiktok') ]);
+		}
+
+		// A TikTok export is one get_feeds_list() row: feed_name, a settings array and sourcesList rows keyed by
+		// open_id. Instagram, YouTube, X and Facebook exports are flat settings; a Reviews export has settings and
+		// sourcesList too, but its sources carry account_id, not open_id.
+		$is_tiktok = isset($imported_settings['feed_name'], $imported_settings['settings']) && is_array($imported_settings['settings'])
+			&& (! isset($imported_settings['sourcesList']) || is_array($imported_settings['sourcesList']));
+		foreach ($is_tiktok && ! empty($imported_settings['sourcesList']) ? $imported_settings['sourcesList'] : [] as $source) {
+			if (! is_array($source) || empty($source['open_id'])) {
+				$is_tiktok = false;
+			}
+		}
+		if (! $is_tiktok) {
+			wp_send_json_error([ 'message' => __('This file is not a TikTok feed export.', 'feeds-for-tiktok') ]);
+		}
+
 		if (empty($imported_settings['sourcesList'])) {
 			wp_send_json_error([ "message" => __("No feed source is included. Cannot upload feed.", "feeds-for-tiktok") ]);
 		}

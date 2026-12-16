@@ -138,7 +138,8 @@ class PluginUpgraderService extends ServiceProvider
 			);
 		}
 		// Check license key.
-		$license = ! empty($_POST['license_key']) ? sanitize_key($_POST['license_key']) : '';
+		$stored  = (new SettingsManagerService())->get_global_settings();
+		$license = ! empty($_POST['license_key']) ? sanitize_key($_POST['license_key']) : sanitize_key(isset($stored['license_key']) ? (string) $stored['license_key'] : ''); // the shared Settings page's Update Plugin posts no key
 		if (empty($license)) {
 			wp_send_json_error(array( 'message' => esc_html__('You are not licensed.', 'feeds-for-tiktok') ));
 		}
@@ -199,6 +200,23 @@ class PluginUpgraderService extends ServiceProvider
 			}
 
 			$license_data    = $check_key_response['license_data'];
+			// Never store or install a lower plan than the one installed or licensed.
+			// On Free, the stored license is ignored: Free to Pro is always an upgrade.
+			$stored_info = defined('SBTT_PRO') && isset($stored['license_info']) ? (array) $stored['license_info'] : [];
+			$have_rank   = max(
+				self::get_plan_rank(SBTT_PLUGIN_NAME),
+				self::get_plan_rank(isset($stored_info['item_name']) ? $stored_info['item_name'] : '')
+			);
+			// Rank 0 is an unknown plan name: not refused, as released.
+			$new_rank = self::get_plan_rank(isset($license_data['item_name']) ? $license_data['item_name'] : '');
+			if ($new_rank > 0 && $new_rank < $have_rank) {
+				wp_send_json_error(
+					array(
+						'message' => esc_html__('This license is for a lower plan than the one you have. Nothing was installed.', 'feeds-for-tiktok'),
+					)
+				);
+			}
+
 			$global_settings = new SettingsManagerService();
 
 			$global_settings->update_global_settings(
@@ -457,6 +475,28 @@ class PluginUpgraderService extends ServiceProvider
 	}
 
 	/**
+	 * Rank a license or build plan by its item name: Basic 1, Plus 2, Elite or any bundle 3.
+	 * Unknown names, and the free plugin, rank 0.
+	 *
+	 * @param string $item_name EDD item name.
+	 * @return int
+	 */
+	public static function get_plan_rank($item_name)
+	{
+		$name = strtolower((string) $item_name);
+		if (strpos($name, 'bundle') !== false || strpos($name, 'all access') !== false || strpos($name, 'elite') !== false) {
+			return 3;
+		}
+		if (strpos($name, 'plus') !== false) {
+			return 2;
+		}
+		if (strpos($name, 'basic') !== false) {
+			return 1;
+		}
+		return 0;
+	}
+
+	/**
 	 * Check if License is Upgraded
 	 *
 	 * @param mixed $current_license_data .
@@ -496,6 +536,7 @@ class PluginUpgraderService extends ServiceProvider
 			$check_key_response 	= json_decode($body, true);
 			$license_data 			= $check_key_response['license_data'];
 
+			// Only a higher plan is an upgrade: the store and check.php can name the same key differently.
 			if (
 				isset(
 					$current_license_data['item_name'],
@@ -503,7 +544,10 @@ class PluginUpgraderService extends ServiceProvider
 					$license_data['item_name'],
 					$license_data['item_id']
 				)
-				&& strtolower($current_license_data['item_name']) !== strtolower($license_data['item_name'])
+				&& self::get_plan_rank($license_data['item_name']) > max(
+					self::get_plan_rank($current_license_data['item_name']),
+					self::get_plan_rank(SBTT_PLUGIN_NAME)
+				)
 			) {
 				update_option('sbtt_islicence_upgraded', true);
 				update_option('sbtt_upgraded_info', $license_data);

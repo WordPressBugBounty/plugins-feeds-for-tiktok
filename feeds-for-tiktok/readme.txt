@@ -4,8 +4,8 @@ Contributors: smashballoon, craig-at-smash-balloon, am, smub
 Tags: TikTok, TikTok feed, TikTok videos, TikTok account, TikTok widget
 Support Website: https://smashballoon.com/tiktok-feeds/?utm_campaign=tiktok-free&utm_source=readme&utm_medium=product-page
 Requires at least: 5.2
-Tested up to: 7.1
-Stable tag: 1.10.1
+Tested up to: 7.2
+Stable tag: 1.11.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -121,6 +121,14 @@ Your TikTok feed will update at least once per day. This occurs in the backgroun
 TikTok Feeds has built in caching so your feed will not go down in the event the TikTok API is unavailable or if your connected TikTok account needs to be reconnected. A backup video feed will display until the issues are resolved.
 
 == Changelog ==
+= 1.11.0 =
+* New: All your Smash Balloon plugins now share one admin menu, so you can move between them, reach a single Support page and add another platform from one place. The new More Platforms window lets you install or activate other Smash Balloon plugins in one click. [See every platform in the All Access Bundle](https://smashballoon.com/pricing/all-access/?utm_source=changelog&utm_medium=sharedmenu&utm_campaign=tiktok-free-readme)
+* New: Give Smash Balloon support temporary access from the Support page. The support login expires after 14 days, can only view the Smash Balloon Settings and Support pages, and cannot change anything on your site.
+* Tweak: Settings now live on one shared Smash Balloon Settings page across your Smash Balloon plugins. Your existing settings carry over.
+* Tweak: Add source on the Settings page now asks in a dialog, and Cancel takes you back to Settings.
+* Tweak: On a local or development site, the license box explains that one-click upgrade needs a live site and links to download Pro from your account.
+* Fix: Plugin security hardening.
+
 = 1.10.1 =
 * Fix: A TikTok source that can no longer refresh its login now shows the reconnect notice, a slow token refresh no longer shows that notice by mistake, and feeds no longer fail to load when TikTok is slow right after a token refresh. Required before TikTok starts rotating tokens every 2 hours on December 1.
 
