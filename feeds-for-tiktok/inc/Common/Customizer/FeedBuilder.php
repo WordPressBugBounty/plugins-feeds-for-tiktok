@@ -162,9 +162,11 @@ class FeedBuilder extends Feed_Builder
 		if ($limit_notice) {
 			$builder_data['adminNoticeContent'] = $limit_notice . (string) $builder_data['adminNoticeContent'];
 		} elseif ($limit_notice === '') {
-			// Params are built server-side with the Settings variant (stateURL returns to Settings, like the
-			// old Add Source) and the native form's raw keys, so no dependency on the customizer global.
-			$connect_urls = sbtt_get_tiktok_connection_urls(true);
+			// Fields are built server-side with the Settings variant (the admin returns to Settings, like the
+			// old Add Source), so no dependency on the customizer global. The relay reads `state`, not
+			// `stateURL` (SMASH-3207): sbtt_get_tiktok_connect_request_fields() sends the right names.
+			$connect_fields = sbtt_get_tiktok_connect_request_fields(true);
+			$connect_page   = SBTT_CONNECT_URL;
 			$texts = [
 				'title'  => __('Connect a TikTok account', 'feeds-for-tiktok'),
 				'text'   => __('You will be taken to TikTok to approve the connection.', 'feeds-for-tiktok'),
@@ -172,11 +174,9 @@ class FeedBuilder extends Feed_Builder
 				'cancel' => __('Cancel', 'feeds-for-tiktok'),
 				'back'   => admin_url('admin.php?page=sbtt-settings'),
 			];
-			add_action('admin_print_footer_scripts', function () use ($connect_urls, $texts) {
-				$script = "(function(){var c=" . wp_json_encode($connect_urls, JSON_HEX_TAG | JSON_HEX_AMP) . ";"
-					. "var p={sbtt_con:c.sbtt_con,stateURL:c.stateURL,sbtt_connect_ver:c.sbtt_connect_ver||1};"
-					. "if(c.sw_feed){p.sw_feed='true';}if(c.wordpress_user){p.wordpress_user=c.wordpress_user;}if(c.v){p.v=c.v;}"
-					. "var f=document.createElement('form');f.method='POST';f.action=c.page;"
+			add_action('admin_print_footer_scripts', function () use ($connect_fields, $connect_page, $texts) {
+				$script = "(function(){var p=" . wp_json_encode($connect_fields, JSON_HEX_TAG | JSON_HEX_AMP) . ";"
+					. "var f=document.createElement('form');f.method='POST';f.action=" . wp_json_encode($connect_page, JSON_HEX_TAG | JSON_HEX_AMP) . ";"
 					. "Object.keys(p).forEach(function(k){var i=document.createElement('input');i.type='hidden';i.name=k;i.value=p[k];f.appendChild(i);});"
 					. "document.body.appendChild(f);"
 					. "if(window.history&&history.replaceState){var u=new URL(window.location.href);u.searchParams.delete('connect_source');history.replaceState(null,'',u.toString());}"

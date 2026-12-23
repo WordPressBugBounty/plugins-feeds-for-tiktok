@@ -97,6 +97,8 @@ return [
     'product' => $ctf_x ? 'X Feed Pro' : 'Twitter Feed Pro',
     // the mockup's name (x-settings.html licname note); Twitter while X branding is off
     'license' => [
+        'otp' => ['option' => 'ctf_license_otp', 'prefix' => 'ctf'],
+        // the one-time token state (Packages/LicenseActivation): a failed activation and an unfinished relay step show on the card
         'status' => ['option' => 'ctf_license_status'],
         'install' => \true,
         // Lite: the one click upgrade, labelled Install Pro as in the mockup

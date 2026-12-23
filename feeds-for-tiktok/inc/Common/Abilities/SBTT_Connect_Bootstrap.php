@@ -11,10 +11,11 @@ if (!defined('ABSPATH')) {
  *
  * DIVERGENCE from Instagram/YouTube Feed: TikTok Feeds' native "Connect"
  * button POSTs a hidden form to SBTT_CONNECT_URL carrying the params built by
- * sbtt_get_tiktok_connection_urls() (page, stateURL, a fresh sbtt_con nonce,
- * sbtt_connect_ver=3, wordpress_user, v). This bootstrap sends the same params
- * as an encoded GET redirect instead (see the ENCODING note in
- * maybe_redirect()); the relay accepts either. On return, the relay appends the OAuth tokens to the
+ * sbtt_get_tiktok_connection_urls() (the return URL as `state`, a fresh
+ * sbtt_con nonce, sbtt_connect_ver=3, wordpress_user, v). This bootstrap sends
+ * the same fields, from sbtt_get_tiktok_connect_request_fields(), as an encoded
+ * GET redirect instead (see the ENCODING note in maybe_redirect()); the relay
+ * reads GET and POST alike. On return, the relay appends the OAuth tokens to the
  * URL FRAGMENT (never sent to the server); assets/js/oauth-fragment-handler.js
  * — already enqueued on every `sbtt`-prefixed admin screen — reads that
  * fragment client-side and POSTs it to the `sbtt_process_oauth_tokens` AJAX
@@ -27,7 +28,7 @@ if (!defined('ABSPATH')) {
  * `get-connect-url` hands the admin a wp-admin URL carrying only our
  * single-use state token; landing here (capability-checked, token consumed)
  * builds the SAME connect params the Settings page's own "Connect" button
- * would send, with `stateURL` pointed at the Settings page so the admin
+ * would send, with `state` pointed at the Settings page so the admin
  * returns where the new account is visible under Sources.
  *
  * @since SBR-501
@@ -104,7 +105,7 @@ class SBTT_Connect_Bootstrap
 
 		// Same helper the Settings page itself uses to build its "Connect" link —
 		// minted HERE, in the browser session, with a fresh sbtt_con nonce. Passing
-		// true routes stateURL at the Settings page (its own Sources
+		// true routes the return URL (`state`) at the Settings page (its own Sources
 		// section), so the admin watches the account get added where accounts are
 		// managed, matching the Settings page's own Connect button.
 		//
@@ -113,33 +114,26 @@ class SBTT_Connect_Bootstrap
 		// customizer bundle (main.js, `Kf` handler) creates a hidden <form
 		// method="POST">, sets one <input> per key with the RAW value, and calls
 		// submit() — the browser's own application/x-www-form-urlencoded
-		// serialization encodes every value on submit, so stateURL and
+		// serialization encodes every value on submit, so state and
 		// wordpress_user always arrive correctly encoded even though the JS never
 		// calls encodeURIComponent() itself. This bootstrap instead issues a
 		// server-side 302 with the same params on the query string (no form to
 		// auto-submit from a redirect), so it needs its OWN encoding step to get
 		// the same result: rawurlencode_deep() before add_query_arg(), matching
 		// what the browser's form submission does for the native path. Without
-		// it, stateURL's own query string (`?page=sbtt-settings`) and an admin
+		// it, the return URL's own query string (`?page=sbtt-settings`) and an admin
 		// email like `name+wp@site.com` in wordpress_user reach the relay mangled
 		// — only surviving today because the relay happens to split each pair on
 		// the first `=` and tolerate a raw `+`.
-		$urls = sbtt_get_tiktok_connection_urls(true);
-		// 'page' is the destination URL itself (add_query_arg()'s $url argument),
-		// not a query value — pull it out BEFORE rawurlencode_deep() so the
-		// endpoint URL isn't itself percent-encoded into something unusable.
-		$page = isset($urls['page']) ? $urls['page'] : SBTT_CONNECT_URL;
-		unset($urls['page']);
-		// rawurlencode(false) is '' — cast booleans (e.g. sw_feed) to 0/1 first so
-		// the relay keeps receiving the same values the native form posts.
-		$urls = array_map(
-			static function ($value) {
-				return is_bool($value) ? (int) $value : $value;
-			},
-			$urls
-		);
+		//
+		// FIELD NAMES (SMASH-3207): the relay starts OAuth only when it gets
+		// `state`. This used to send the keys of sbtt_get_tiktok_connection_urls()
+		// as they are, so the return URL went out as `stateURL` and the relay
+		// answered "Unauthorized". sbtt_get_tiktok_connect_request_fields() sends
+		// the same fields as the native form, with the names the relay reads.
+		$fields = sbtt_get_tiktok_connect_request_fields(true);
 
-		wp_redirect(add_query_arg(rawurlencode_deep($urls), $page));
+		wp_redirect(add_query_arg(rawurlencode_deep($fields), SBTT_CONNECT_URL));
 		exit;
 	}
 }

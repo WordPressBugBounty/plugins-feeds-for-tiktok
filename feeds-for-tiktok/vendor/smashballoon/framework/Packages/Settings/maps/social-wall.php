@@ -25,6 +25,8 @@ return [
     'legacy' => ['save' => ['sw_save_settings' => ['stored' => ['sbsw_settings'], 'rest' => \true, 'response' => 'sbsw_settings', 'response_omit' => ['license_key'], 'code' => 'textcode', 'defaults' => ['custom_css', 'custom_js', 'license_key'], 'copy' => ['license_key' => 'sbsw_license_key']]]],
     'product' => 'Social Wall',
     'license' => [
+        'otp' => ['option' => 'sbsw_license_otp', 'prefix' => 'sbsw'],
+        // the one-time token state (Packages/LicenseActivation): a failed activation and an unfinished relay step show on the card
         'status' => ['option' => 'sbsw_license_status'],
         'key' => ['option' => 'sbsw_license_key'],
         'data' => ['option' => 'sbsw_license_data'],

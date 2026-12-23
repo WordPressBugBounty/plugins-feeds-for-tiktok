@@ -36,6 +36,8 @@ return [
     'product' => 'TikTok Feeds Pro',
     // the mockup's name
     'license' => [
+        'otp' => ['option' => 'sbtt_license_otp', 'prefix' => 'sbtt'],
+        // the one-time token state (Packages/LicenseActivation): a failed activation and an unfinished relay step show on the card
         'status_text' => ['active' => 'Your %s license is Active!', 'inactive' => 'Your %s license is Inactive!', 'expired' => 'Your %s license is Expired!'],
         // the mockup's casing
         'msgs' => ['activate' => 'License Activated!', 'deactivate' => 'License Deactivated!'],

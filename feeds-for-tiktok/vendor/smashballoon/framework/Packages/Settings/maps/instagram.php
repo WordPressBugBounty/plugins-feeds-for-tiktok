@@ -85,6 +85,8 @@ return [
     // WPCode library tag of the Pro Code Snippets tab (InstagramFeed\Integrations\WPCode::load_snippets); Free listed none
     'product' => 'Instagram Feed Pro',
     'license' => [
+        'otp' => ['option' => 'sbi_license_otp', 'prefix' => 'sbi'],
+        // the one-time token state (Packages/LicenseActivation): a failed activation and an unfinished relay step show on the card
         'status' => ['option' => 'sbi_license_status'],
         'key' => ['option' => 'sbi_license_key'],
         'data' => ['option' => 'sbi_license_data'],

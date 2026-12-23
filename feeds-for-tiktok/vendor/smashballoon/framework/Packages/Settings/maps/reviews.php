@@ -55,6 +55,8 @@ return [
     // Free refreshes on its feed update event
     'product' => 'Reviews Feed Pro',
     'license' => [
+        'otp' => ['option' => 'sbr_license_otp', 'prefix' => 'sbr'],
+        // the one-time token state (Packages/LicenseActivation): a failed activation and an unfinished relay step show on the card
         'status_text' => ['active' => 'Your %s license is Active!', 'inactive' => 'Your %s license is Inactive!', 'expired' => 'Your %s license is Expired!'],
         // the mockup's casing
         'msgs' => ['activate' => 'License Activated!', 'deactivate' => 'License Deactivated!', 'test_fail' => \false],

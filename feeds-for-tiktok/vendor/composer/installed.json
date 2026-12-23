@@ -253,12 +253,12 @@
             "source": {
                 "type": "git",
                 "url": "git@github.com:awesomemotive\/sb-common.git",
-                "reference": "b9952c6db7d4c95cbe87af88af798924a4ccd602"
+                "reference": "0dc6b850b9188403318affcc9b27f235ba2fe34b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https:\/\/api.github.com\/repos\/awesomemotive\/sb-common\/zipball\/b9952c6db7d4c95cbe87af88af798924a4ccd602",
-                "reference": "b9952c6db7d4c95cbe87af88af798924a4ccd602",
+                "url": "https:\/\/api.github.com\/repos\/awesomemotive\/sb-common\/zipball\/0dc6b850b9188403318affcc9b27f235ba2fe34b",
+                "reference": "0dc6b850b9188403318affcc9b27f235ba2fe34b",
                 "shasum": ""
             },
             "require": {
@@ -275,7 +275,7 @@
                 "phpcompatibility\/php-compatibility": "^9.3",
                 "squizlabs\/php_codesniffer": "^3.7"
             },
-            "time": "2026-12-15T05:00:45+00:00",
+            "time": "2026-12-17T18:30:03+00:00",
             "default-branch": true,
             "type": "library",
             "installation-source": "dist",

@@ -493,6 +493,10 @@ class SettingsPage
         $lic = $plugin['license'];
         $target = isset($_POST['target']) ? sanitize_key(wp_unslash($_POST['target'])) : '';
         $ext = isset($_POST['extension_name']) ? sanitize_key(wp_unslash($_POST['extension_name'])) : '';
+        if ('sb_settings_relay_retry' === $target && '' === $ext) {
+            // Answered here, before the allowed-action check and before the stored key is copied into $_POST: it needs neither.
+            self::relay_retry($lic, isset($plugin['product']) ? (string) $plugin['product'] : '');
+        }
         $allowed = array_values($lic['actions']);
         $key = self::stored($lic['key']);
         if ('' !== $ext && !empty($lic['extensions'])) {
@@ -539,6 +543,54 @@ class SettingsPage
         }
         do_action('wp_ajax_' . $target);
         wp_die();
+    }
+    /**
+     * The card's "Try again": run one relay try of the plugin's token activation and answer with what happened.
+     *
+     * The caller has checked this page's nonce and the plugin's capability. This also needs `manage_options`, and a map
+     * `license.otp` entry with a `prefix`. The owner copy renders the card but the plugin's own copy holds the instance,
+     * and the two can have different class names, so the try runs through the hook `sb_license_otp_retry_{prefix}`
+     * (a contract between copies, in the LicenseActivation README). Nothing from the request reaches the hook name:
+     * the prefix comes from the map file.
+     *
+     * @param array  $lic     Map license entry.
+     * @param string $product Product name, for the line a failure shows.
+     * @return void
+     */
+    private static function relay_retry(array $lic, $product)
+    {
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['reason' => 'capability'], 403);
+        }
+        $prefix = isset($lic['otp']['prefix']) && is_string($lic['otp']['prefix']) ? $lic['otp']['prefix'] : '';
+        $option = isset($lic['otp']['option']) && is_string($lic['otp']['option']) ? $lic['otp']['option'] : '';
+        $errors = \TikTokFeeds\Vendor\Smashballoon\Framework\Packages\LicenseActivation\TokenErrors::class;
+        if (!preg_match('/^[a-z0-9_]{1,40}$/', $prefix) || '' === $option || !class_exists($errors)) {
+            wp_send_json_error(['reason' => 'otp'], 400);
+        }
+        $hook = 'sb_license_otp_retry_' . $prefix;
+        if (!has_action($hook)) {
+            // No plugin copy listens (a build without the token reader): say so, not "could not connect".
+            wp_send_json_error(['message' => $errors::retry_unavailable_text()]);
+        }
+        // The lock row is part of the package contract: one try at a time, abandoned after a minute. The package takes it
+        // with SQL and clears only its own cache key, so read it from the database: with a persistent object cache,
+        // a `notoptions` entry from get_option() could hide a live lock.
+        global $wpdb;
+        $held = is_object($wpdb) ? (int) $wpdb->get_var($wpdb->prepare("SELECT `option_value` FROM `{$wpdb->options}` WHERE `option_name` = %s LIMIT 1", $prefix . '_license_otp_lock')) : 0;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the point is to skip the cache.
+        if ($held > time() - 60) {
+            wp_send_json_error(['message' => $errors::retry_busy_text()]);
+        }
+        do_action($hook);
+        // The try may have changed the state in this request: read it again.
+        $state = get_option($option, []);
+        if (is_array($state) && !empty($state['relay']) && is_array($state['relay'])) {
+            $kind = isset($state['relay']['state']) && $errors::RELAY_INCOMPLETE === $state['relay']['state'] ? $errors::RELAY_INCOMPLETE : $errors::RELAY_PENDING;
+            wp_send_json_error(['message' => $errors::relay_text($kind, $product)]);
+        }
+        // The page reloads into the new state (settings.js reloads after a good answer to a button).
+        wp_send_json_success(['relay' => 'done']);
     }
     /**
      * Recheck license for plugins with no recheck handler (Reviews Pro): the store's check_license, as TikTok Pro's
@@ -676,6 +728,19 @@ class SettingsPage
             if (is_array($value)) {
                 $value[$to[1]] = '';
                 update_option($to[0], $value);
+            }
+        }
+        // A token failure recorded earlier no longer applies once the key is removed. `consumed` stays. The Facebook
+        // extension rows build their own entry with no `otp` member.
+        if (isset($lic['otp']['option']) && is_string($lic['otp']['option'])) {
+            $state = get_option($lic['otp']['option'], []);
+            if (is_array($state) && isset($state['error'])) {
+                unset($state['error']);
+                if ($state) {
+                    update_option($lic['otp']['option'], $state);
+                } else {
+                    delete_option($lic['otp']['option']);
+                }
             }
         }
         wp_send_json_success(['removed' => \true]);

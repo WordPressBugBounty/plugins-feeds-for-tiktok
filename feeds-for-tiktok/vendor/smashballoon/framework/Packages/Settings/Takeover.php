@@ -30,7 +30,7 @@ class Takeover
     /**
      * Bump when the shared page changes.
      */
-    const VERSION = 79;
+    const VERSION = 80;
     /**
      * Map id => the capability WordPress registered for that plugin's Settings menu entry, read on
      * admin_menu. Page load and save both use it, so neither can disagree with the menu.

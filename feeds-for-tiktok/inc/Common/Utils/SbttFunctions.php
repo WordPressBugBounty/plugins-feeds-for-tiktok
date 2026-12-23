@@ -275,6 +275,40 @@ function sbtt_get_tiktok_connection_urls($is_settings = false)
 }
 
 /**
+ * The fields to send to the connect relay (SBTT_CONNECT_URL) to start a TikTok connect.
+ *
+ * The relay starts OAuth only when the request carries `state`, the admin URL to return to.
+ * Without it the relay answers "Unauthorized". The return URL is called `stateURL` in
+ * sbtt_get_tiktok_connection_urls() (the customizer reads that key), so a caller that copies
+ * that array's keys would send the wrong field. Send these fields instead.
+ *
+ * @param bool $is_settings Whether the admin returns to the Settings page.
+ * @return array<string, string|int> Field name => raw value. The caller encodes them for its transport.
+ */
+function sbtt_get_tiktok_connect_request_fields($is_settings = false)
+{
+	$urls   = sbtt_get_tiktok_connection_urls($is_settings);
+	$fields = array(
+		'sbtt_con'         => $urls['sbtt_con'],
+		'state'            => $urls['stateURL'],
+		'sbtt_connect_ver' => $urls['sbtt_connect_ver'],
+	);
+
+	// Same optional fields, and values, as the customizer's AddSourceModal.
+	if (! empty($urls['sw_feed'])) {
+		$fields['sw_feed'] = 'true';
+	}
+	if (! empty($urls['wordpress_user'])) {
+		$fields['wordpress_user'] = $urls['wordpress_user'];
+	}
+	if (! empty($urls['v'])) {
+		$fields['v'] = $urls['v'];
+	}
+
+	return $fields;
+}
+
+/**
  * A function to check if the site is ssl enabled.
  *
  * @return bool

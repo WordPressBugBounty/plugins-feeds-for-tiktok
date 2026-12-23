@@ -139,6 +139,9 @@ class UninstallService
 			'sbtt_upgraded_info',
 			'sbtt_one_click_upgrade',
 			'sbtt_pro_consent_initialized',
+			// The one-time licence token's state and its relay lock (SMASH-2575).
+			'sbtt_license_otp',
+			'sbtt_license_otp_lock',
 		];
 
 		foreach ($options_to_delete as $option) {

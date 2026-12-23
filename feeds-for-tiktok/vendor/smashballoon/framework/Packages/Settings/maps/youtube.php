@@ -98,6 +98,8 @@ return [
     'fill_keys' => ['sby_settings' => $sby_fill],
     'product' => 'YouTube Feed Pro',
     'license' => [
+        'otp' => ['option' => 'sby_license_otp', 'prefix' => 'sby'],
+        // the one-time token state (Packages/LicenseActivation): a failed activation and an unfinished relay step show on the card
         'status' => ['option' => 'sby_license_status'],
         'install' => \true,
         // Lite: the one click upgrade, labelled Install Pro as in the mockup

@@ -92,29 +92,41 @@ class Relay
 	/**
 	 * Calls the endpoint.
 	 *
-	 * @param string $endpoint The endpoint.
-	 * @param array  $args    The arguments.
+	 * @param string   $endpoint The endpoint.
+	 * @param array    $args    The arguments.
+	 * @param int|null $budget  Optional. Seconds the whole call may take, site registration included. Null keeps
+	 *                          the endpoint's own timeout. The one-time token follow-up registers the site first,
+	 *                          with ensure_registered(), and passes what is left of its 15 seconds (SMASH-2575).
 	 *
 	 * @return array|bool
 	 */
-	public function call($endpoint, $args = [])
+	public function call($endpoint, $args = [], $budget = null)
 	{
 		if (! $this->is_valid_endpoint($endpoint)) {
 			return false;
 		}
 
+		$started = microtime(true);
+		$budget  = is_numeric($budget) && $budget > 0 ? (int) $budget : null;
+
 		if ($this->requires_token($endpoint) && ! $this->api_auth_token) {
-			$registered = $this->register_website();
+			$registered = $this->register_website($budget);
 			if (! $registered && ! $this->api_auth_token) {
 				return false;
 			}
 		}
 
 		$method = $this->get_method($endpoint);
-		$this->timeout  = $this->get_endpoint_timeout($endpoint);
+		if (null !== $budget) {
+			// What is left of the budget, never less than one second. The instance's own timeout is left as it was.
+			$timeout = max(1, (int) ceil($budget - (microtime(true) - $started)));
+		} else {
+			$this->timeout = $this->get_endpoint_timeout($endpoint);
+			$timeout       = $this->timeout;
+		}
 
 		$remote_request = new RemoteRequest($endpoint, $args, $this->api_auth_token);
-		$response       = $remote_request->$method($endpoint, $args, $this->timeout);
+		$response       = $remote_request->$method($endpoint, $args, $timeout);
 		$response 	 = json_decode($response, true);
 
 		// If the response is an error, try to refresh the token and try again.
@@ -124,8 +136,13 @@ class Relay
 			if ($refreshed_token) {
 				$args['access_token'] = $refreshed_token;
 
+				if (null !== $budget) {
+					// The first request and the refresh used part of the budget, so the retry gets what is left.
+					$timeout = max(1, (int) ceil($budget - (microtime(true) - $started)));
+				}
+
 				$remote_request = new RemoteRequest($endpoint, $args, $this->api_auth_token);
-				$response       = $remote_request->$method($endpoint, $args, $this->timeout);
+				$response       = $remote_request->$method($endpoint, $args, $timeout);
 				$response = json_decode($response, true);
 			} elseif ($this->refresh_may_work_later()) {
 				// The token is not known to be dead, so leave the source's reconnect
@@ -346,11 +363,33 @@ class Relay
 	}
 
 	/**
+	 * Makes sure this client holds a relay site token, and registers the site when it holds none.
+	 *
+	 * This is what call() does before an endpoint that needs a token. A caller that must act between the registration
+	 * and its own call registers through this first. The one-time token follow-up reads the stored licence again there,
+	 * because the registration can take most of its budget (SMASH-2575).
+	 *
+	 * @param int|null $timeout Optional. Seconds the registration request may take. Null keeps the default.
+	 *
+	 * @return bool True when the client holds a token, from before or from this registration.
+	 */
+	public function ensure_registered($timeout = null)
+	{
+		if ($this->api_auth_token) {
+			return true;
+		}
+
+		return $this->register_website($timeout);
+	}
+
+	/**
 	 * Registers the website.
+	 *
+	 * @param int|null $timeout Optional. Seconds the registration request may take. Null keeps the default.
 	 *
 	 * @return bool
 	 */
-	private function register_website()
+	private function register_website($timeout = null)
 	{
 		$global_settings       = get_option('sbtt_global_settings', []);
 
@@ -360,7 +399,9 @@ class Relay
 		];
 
 		$remote_request = new RemoteRequest('auth/register', $args);
-		$response       = $remote_request->post('auth/register', $args);
+		$response       = null === $timeout
+			? $remote_request->post('auth/register', $args)
+			: $remote_request->post('auth/register', $args, $timeout);
 
 		if (is_wp_error($response)) {
 			return false;

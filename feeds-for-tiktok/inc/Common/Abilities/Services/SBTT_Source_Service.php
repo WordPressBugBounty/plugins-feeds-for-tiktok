@@ -90,10 +90,10 @@ class SBTT_Source_Service
 	 *
 	 * Points at OUR wp-admin bootstrap page (SBTT_Connect_Bootstrap), which —
 	 * in the admin's browser session — redirects to the TikTok connect relay
-	 * with the SAME parameters the Settings page's own "Connect" button would
-	 * send (sbtt_get_tiktok_connection_urls(), a fresh sbtt_con nonce, and a
-	 * stateURL pointed at the Settings page), reusing the plugin's own helper
-	 * so the fields never drift from the native flow. The single-use state
+	 * with the SAME fields the Settings page's own "Add source" button sends
+	 * (sbtt_get_tiktok_connect_request_fields(): a fresh sbtt_con nonce, and
+	 * the return URL as `state`, pointed at the Settings page), reusing the
+	 * plugin's own helper so the fields never drift from the native flow. The single-use state
 	 * token in this URL never leaves the site.
 	 *
 	 * @return array{connect_url: string, expires_in: int, instructions: string}|\WP_Error

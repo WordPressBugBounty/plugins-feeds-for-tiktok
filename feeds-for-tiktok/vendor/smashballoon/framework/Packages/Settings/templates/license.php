@@ -53,6 +53,23 @@ $sb_exp_line = 'expired' === $sb_state && (!isset($row['expired_line']) || $row[
 $sb_expires = $sb_exp_line && !empty($row['data']) ? \TikTokFeeds\Vendor\Smashballoon\Framework\Packages\Settings\Sources::expires($row['data']) : '';
 $sb_renews = !empty($row['lite_badge']) && 'active' === $sb_state && !empty($sb_data['expires']) ? \TikTokFeeds\Vendor\Smashballoon\Framework\Packages\Settings\Sources::expires($row['data']) : '';
 // Feed Analytics: "Renews on", the date formatted as the mockups ("August 02, 2026")
+// One-time token state (Packages/LicenseActivation): a failed token activation shows on an inactive card with no key,
+// an unfinished relay step on an active one. The map names the plugin's state option. Any state shape renders; a copy
+// without the package, or an older one, shows nothing.
+$sb_otp_error = '';
+$sb_otp_relay = '';
+$sb_otp_class = \TikTokFeeds\Vendor\Smashballoon\Framework\Packages\LicenseActivation\TokenErrors::class;
+// ::class, never a string: php-scoper rewrites it
+if (!empty($row['otp']['option']) && \is_string($row['otp']['option']) && \class_exists($sb_otp_class)) {
+    $sb_otp_state = \get_option($row['otp']['option'], []);
+    if ('inactive' === $sb_state && !$sb_has_key) {
+        $sb_otp_found = \call_user_func([$sb_otp_class, 'from_state'], $sb_otp_state);
+        $sb_otp_error = $sb_otp_found ? \call_user_func([$sb_otp_class, 'text'], $sb_otp_found) : '';
+    } elseif ('active' === $sb_state) {
+        $sb_otp_kind = \call_user_func([$sb_otp_class, 'relay_state'], $sb_otp_state);
+        $sb_otp_relay = '' !== $sb_otp_kind && !empty($row['otp']['prefix']) ? \call_user_func([$sb_otp_class, 'relay_text'], $sb_otp_kind, $row['product']) : '';
+    }
+}
 $sb_args = function ($action) use ($row) {
     return empty($row['args'][$action]) ? '' : ' data-sb-args="' . \esc_attr(\wp_json_encode($row['args'][$action])) . '"';
 };
@@ -175,7 +192,7 @@ if ($sb_masked) {
     ?>" readonly aria-label="<?php 
     \esc_attr_e('License key (masked)', 'sb-common');
     ?>" aria-describedby="<?php 
-    echo \esc_attr($sb_lid . '-status' . ($sb_exp_line ? ' ' . $sb_lid . '-err' : ''));
+    echo \esc_attr($sb_lid . '-status' . ($sb_exp_line ? ' ' . $sb_lid . '-err' : '') . ('' !== $sb_otp_relay ? ' ' . $sb_lid . '-relay' : ''));
     ?>"<?php 
     echo 'expired' === $sb_state ? ' aria-invalid="true"' : '';
     ?>>
@@ -199,7 +216,7 @@ if ($sb_masked) {
     ?>" aria-label="<?php 
     \esc_attr_e('License key', 'sb-common');
     ?>" aria-describedby="<?php 
-    echo \esc_attr($sb_lid . '-status');
+    echo \esc_attr($sb_lid . '-status' . ('' !== $sb_otp_error ? ' ' . $sb_lid . '-err' : ''));
     ?>"<?php 
     echo $sb_bad_key ? ' aria-invalid="true"' : '';
     ?> autocomplete="new-password" spellcheck="false">
@@ -254,6 +271,32 @@ if ($sb_exp_line) {
     \esc_html_e('Renew', 'sb-common');
     ?></a>
 			</p>
+		<?php 
+}
+?>
+		<?php 
+if ('' !== $sb_otp_error) {
+    ?>
+			<p class="err" id="<?php 
+    echo \esc_attr($sb_lid);
+    ?>-err"><?php 
+    echo \esc_html($sb_otp_error);
+    ?></p>
+		<?php 
+}
+?>
+		<?php 
+if ('' !== $sb_otp_relay) {
+    // the id does not end in -err, so a good answer to another action leaves it 
+    ?>
+			<p class="err" id="<?php 
+    echo \esc_attr($sb_lid);
+    ?>-relay"><?php 
+    echo \esc_html($sb_otp_relay);
+    ?></p>
+			<button type="button" class="btn quiet" data-sb-license="sb_settings_relay_retry" data-sb-kind="retry"><?php 
+    \esc_html_e('Try again', 'sb-common');
+    ?></button>
 		<?php 
 }
 ?>

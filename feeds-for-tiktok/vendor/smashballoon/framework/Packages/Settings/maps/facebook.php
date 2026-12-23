@@ -103,6 +103,8 @@ return [
     'product' => 'Facebook Feed Pro',
     // the mockup's name
     'license' => [
+        'otp' => ['option' => 'cff_license_otp', 'prefix' => 'cff'],
+        // the one-time token state (Packages/LicenseActivation): a failed activation and an unfinished relay step show on the card
         'status' => ['option' => 'cff_license_status'],
         'key' => ['option' => 'cff_license_key'],
         'data' => ['option' => 'cff_license_data'],
